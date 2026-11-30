@@ -31,7 +31,7 @@ website:
   # width and height tags. Written without it, the path is resolved against the
   # page instead, which turns into /reference/assets/... below the root.
   image: /assets/social/og-image.png
-  image-alt: "Dark card carrying the teal package icon of the action, the words \"github action\", the title \"Quarto Extensions Updater\", and the line \"Dependabot-style updates for the Quarto extensions of a repository\"."
+  image-alt: "Social card for quarto-extensions-updater: the name over the line 'Update installed Quarto extensions and open one pull request per extension.', with the type github-action under a thin line."
   page-footer:
     right: |
       Licence: [MIT](https://github.com/mcanouil/quarto-extensions-updater?tab=MIT-1-ov-file#readme).
