@@ -1,13 +1,5 @@
 /*-- scss:defaults --*/
 
-// How the navbar, the footer, and the sidebar follow the colour scheme.
-// `auto` derives them from _brand.yml, so each bundle gets its own chrome and
-// the bars move with the toggle; `dark` or `light` pins them to one palette in
-// both. Pinning takes literal hex here, since this sheet's defaults are
-// emitted before the ones _brand.yml generates and `$brand-*` is not yet
-// defined at this point.
-$atelier-chrome: auto;
-
 /*-- scss:rules --*/
 
 :root {
@@ -41,7 +33,7 @@ $atelier-chrome: auto;
   margin-block: 0 2.5rem;
   padding: 2rem 2rem 1.75rem;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba($brand-teal, 0.14), transparent 60%),
+    radial-gradient(120% 140% at 100% 0%, rgba($primary, 0.14), transparent 60%),
     body-mix(96%);
 
   > p {
