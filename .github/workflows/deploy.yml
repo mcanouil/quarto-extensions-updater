@@ -24,7 +24,8 @@ permissions:
 jobs:
   pages:
     name: Documentation website
-    uses: mcanouil/quarto-workflows/.github/workflows/pages.yml@v2
+    # Sibling repository on its moving major tag, by design.
+    uses: mcanouil/quarto-workflows/.github/workflows/pages.yml@v2 # zizmor: ignore[unpinned-uses]
     permissions:
       contents: read
       pages: write

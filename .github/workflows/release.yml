@@ -56,19 +56,22 @@ jobs:
       # the bump pull request without the checks its auto-merge waits for.
       - name: Get the token
         id: token
-        uses: mcanouil/release-actions/token@v1
+        # Sibling repository on its moving major tag, by design.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         with:
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           require-app: true
 
+      # The land step pushes the bump branch with the persisted credentials.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        # zizmor: ignore[artipacked]
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.token.outputs.token }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
           cache: "npm"
@@ -81,7 +84,7 @@ jobs:
       # the globs. The rebuilt dist/ ships with the version that names it.
       - name: Bump the version
         id: bump
-        uses: mcanouil/release-actions/bump@v1
+        uses: mcanouil/release-actions/bump@v1 # zizmor: ignore[unpinned-uses]
         with:
           bump: ${{ inputs.version }}
           tag-prefix: v
@@ -102,7 +105,7 @@ jobs:
 
       - name: Land the bump
         id: land
-        uses: mcanouil/release-actions/land@v1
+        uses: mcanouil/release-actions/land@v1 # zizmor: ignore[unpinned-uses]
         with:
           mode: pull-request
           files: ${{ steps.bump.outputs.files }}
@@ -114,13 +117,13 @@ jobs:
 
       - name: Compose the release body
         id: notes
-        uses: mcanouil/release-actions/notes@v1
+        uses: mcanouil/release-actions/notes@v1 # zizmor: ignore[unpinned-uses]
         with:
           notes-file: ${{ steps.bump.outputs.notes-file }}
           section-heading: ""
 
       - name: Release on GitHub
-        uses: mcanouil/release-actions/release@v1
+        uses: mcanouil/release-actions/release@v1 # zizmor: ignore[unpinned-uses]
         with:
           version: ${{ steps.bump.outputs.version }}
           tag-prefix: v

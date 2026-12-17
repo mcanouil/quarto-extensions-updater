@@ -20,22 +20,26 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Get the token
         id: token
-        uses: mcanouil/release-actions/token@v1
+        # Sibling repository on its moving major tag, by design.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         with:
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
 
       - name: Setup Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2
         with:
           version: "pre-release"
 
       - name: Update Quarto extensions
-        uses: ./
+        # Zizmor: the repository runs its own action from the checkout.
+        uses: ./ # zizmor: ignore[self-repository]
         with:
           github-token: ${{ steps.token.outputs.token }}
           pr-labels: "Type: Dependencies :arrow_up:"
