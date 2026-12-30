@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.2.4 (2026-12-30)
+
 - fix: Run `quarto add` without a shell, and skip with a warning an extension whose registry entry holds an unexpected repository name or version. (#87)
 
 ## 2.2.3 (2026-10-29)
