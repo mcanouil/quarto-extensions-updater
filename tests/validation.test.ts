@@ -14,6 +14,7 @@ const {
 	parseCommaSeparatedList,
 	parseNewlineSeparatedList,
 	validateScanDirectories,
+	validateExtensionSource,
 } = await import("../src/validation.js");
 
 describe("validateMergeMethod", () => {
@@ -199,5 +200,59 @@ describe("validateScanDirectories", () => {
 
 		expect(() => validateScanDirectories([".", "slides", "exercises"], "/workspace")).not.toThrow();
 		expect(mockFs.existsSync).toHaveBeenCalledTimes(3);
+	});
+});
+
+describe("validateExtensionSource", () => {
+	const validate =
+		(repository: string, version = "v1.0.0") =>
+		() =>
+			validateExtensionSource(repository, version, "owner/name");
+
+	it.each([
+		"mcanouil/quarto-iconify",
+		"Org-1/repo.name_2",
+		"enterprise_user/.github",
+		"owner/-repo",
+		"owner/repository/subfolder",
+		"owner/repository/sub/folder.d",
+	])("should accept %s", (repository) => {
+		expect(validate(repository)).not.toThrow();
+	});
+
+	it.each([
+		"",
+		"owner",
+		"-owner/repository",
+		"--help",
+		"owner/",
+		"owner/repository/",
+		"owner//repository",
+		"owner/..",
+		"owner/repository/../other",
+		"owner/repository@v1",
+		"owner/repo name",
+		"owner/repo;name",
+		"owner/repo&name",
+		"owner/repo|name",
+		"owner/repo$name",
+		"owner/repo`name",
+		"owner/repo\nname",
+		"owner/repository\n",
+		"https://example.com/extension.zip",
+	])("should refuse the repository name %j", (repository) => {
+		expect(validate(repository)).toThrow(
+			`Invalid repository name ${JSON.stringify(repository)} in the registry entry for owner/name`,
+		);
+	});
+
+	it.each(["1.0.0", "v2.3.4", "1.0.0-rc.1", "1.0.0+build.5"])("should accept the version %s", (version) => {
+		expect(validate("owner/repository", version)).not.toThrow();
+	});
+
+	it.each(["", "1.0.0;name", "1.0.0 --embed", "1.0.0\n", "$1"])("should refuse the version %j", (version) => {
+		expect(validate("owner/repository", version)).toThrow(
+			`Invalid version ${JSON.stringify(version)} in the registry entry for owner/name`,
+		);
 	});
 });

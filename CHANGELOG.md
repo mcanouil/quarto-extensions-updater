@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: Run `quarto add` without a shell, and skip with a warning an extension whose registry entry holds an unexpected repository name or version.
+
 ## 2.2.3 (2026-10-29)
 
 - fix: Handle extensions embedded in another extension, such as `_extensions/atelier/_extensions/mcanouil/gitlink/`, when their parent is listed in `scan-directories`. The update is reported under the embedded extension's own name, and `quarto add` runs in the parent extension's folder, so the embedded copy is the one that gets replaced. A parent extension is now updated before the extensions it embeds. (#77)

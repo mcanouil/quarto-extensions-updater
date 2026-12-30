@@ -104712,6 +104712,10 @@ const INVALID_GIT_REF_CHARS = /[~^:?*[\]\\]/;
 const LOG_SEPARATOR_LENGTH = 60;
 /** Character to use for separator lines */
 const LOG_SEPARATOR_CHAR = "─";
+/** `owner/repository`, with an optional subfolder whose parts are neither `.` nor `..` */
+const EXTENSION_REPOSITORY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*(\/(?!\.\.?(\/|$))[A-Za-z0-9._-]+)+$/;
+/** Characters of a release tag that is a semantic version */
+const EXTENSION_VERSION_PATTERN = /^[A-Za-z0-9.+_-]+$/;
 
 ;// CONCATENATED MODULE: ./src/registry.ts
 
@@ -108653,6 +108657,24 @@ function validateBranchPrefix(branchPrefix) {
     }
 }
 /**
+ * Validates the parts of a `quarto add` source, which come from the registry and nothing else checks
+ * @param repository The repository name in the registry entry, with an optional subfolder
+ * @param version The release tag in the registry entry
+ * @param extension The `owner/name` of the installed extension the entry was found for
+ * @throws ValidationError if either value holds something a GitHub name or release tag cannot
+ */
+function validateExtensionSource(repository, version, extension) {
+    const checks = [
+        ["repository name", repository, EXTENSION_REPOSITORY_PATTERN],
+        ["version", version, EXTENSION_VERSION_PATTERN],
+    ];
+    for (const [field, value, pattern] of checks) {
+        if (!pattern.test(value)) {
+            throw new errors_ValidationError(`Invalid ${field} ${JSON.stringify(value)} in the registry entry for ${extension}`, field, value);
+        }
+    }
+}
+/**
  * Parses a comma-separated list input into trimmed, non-empty strings
  * @param input The comma-separated input string
  * @returns Array of trimmed, non-empty strings
@@ -109026,6 +109048,7 @@ async function generateCompletedSummary(updates, createdPRs, groupUpdates, updat
 
 
 
+
 /**
  * Gets the installed Quarto CLI version
  * @returns The Quarto version string or null if unavailable
@@ -109080,9 +109103,9 @@ function getAllFilesInDirectory(dirPath) {
     return files;
 }
 /**
- * Extracts a meaningful error message from an execSync failure.
+ * Extracts a meaningful error message from a child process failure.
  * Checks stderr, then stdout, then falls back to the error message.
- * @param error The caught error from execSync
+ * @param error The caught error from the child process
  * @returns A descriptive error string
  */
 function extractExecError(error) {
@@ -109168,10 +109191,12 @@ function applyUpdates(updates) {
     const orderedUpdates = [...updates].sort((a, b) => nestingDepth(a) - nestingDepth(b));
     for (const update of orderedUpdates) {
         try {
+            validateExtensionSource(update.repositoryName, update.latestVersion, update.nameWithOwner);
             const source = `${update.repositoryName}@${update.latestVersion}`;
             const quartoAddCwd = deriveQuartoAddCwd(update.manifestPath);
             info(`Running: quarto add ${source} --no-prompt (cwd: ${quartoAddCwd})`);
-            const output = (0,external_child_process_namespaceObject.execSync)(`quarto add ${source} --no-prompt`, {
+            // No shell, so no part of the source can be read as a command
+            const output = (0,external_child_process_namespaceObject.execFileSync)("quarto", ["add", source, "--no-prompt"], {
                 cwd: quartoAddCwd,
                 stdio: "pipe",
                 encoding: "utf-8",
