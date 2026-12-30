@@ -37,5 +37,5 @@ subtitle: "What happens between the scheduled trigger and the pull request."
 ## Failures do not stop the run
 
 An extension that cannot be updated does not abort the workflow.
-Failures from `quarto add` and unmet `quarto-required` constraints are collected, the remaining extensions are still processed, and the skipped ones are listed in the job summary and in the pull request body.
+Registry entries that are not valid, failures from `quarto add`, and unmet `quarto-required` constraints are collected, the remaining extensions are still processed, and the skipped ones are listed in the job summary and in the pull request body.
 See [troubleshooting](../reference/troubleshooting.qmd#extensions-skipped) for what to do about them.
