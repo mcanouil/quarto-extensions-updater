@@ -126,3 +126,9 @@ export const LOG_SEPARATOR_LENGTH = 60;
 
 /** Character to use for separator lines */
 export const LOG_SEPARATOR_CHAR = "─";
+
+/** `owner/repository`, with an optional subfolder whose parts are neither `.` nor `..` */
+export const EXTENSION_REPOSITORY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*(\/(?!\.\.?(\/|$))[A-Za-z0-9._-]+)+$/;
+
+/** Characters of a release tag that is a semantic version */
+export const EXTENSION_VERSION_PATTERN = /^[A-Za-z0-9.+_-]+$/;

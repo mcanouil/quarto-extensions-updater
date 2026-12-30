@@ -8,6 +8,8 @@ import {
 	VALID_UPDATE_STRATEGIES,
 	HTTPS_PROTOCOL,
 	INVALID_GIT_REF_CHARS,
+	EXTENSION_REPOSITORY_PATTERN,
+	EXTENSION_VERSION_PATTERN,
 } from "./constants.js";
 
 /**
@@ -104,6 +106,30 @@ export function validateBranchPrefix(branchPrefix: string): void {
 			"branch-prefix",
 			branchPrefix,
 		);
+	}
+}
+
+/**
+ * Validates the parts of a `quarto add` source, which come from the registry and nothing else checks
+ * @param repository The repository name in the registry entry, with an optional subfolder
+ * @param version The release tag in the registry entry
+ * @param extension The `owner/name` of the installed extension the entry was found for
+ * @throws ValidationError if either value holds something a GitHub name or release tag cannot
+ */
+export function validateExtensionSource(repository: string, version: string, extension: string): void {
+	const checks = [
+		["repository name", repository, EXTENSION_REPOSITORY_PATTERN],
+		["version", version, EXTENSION_VERSION_PATTERN],
+	] as const;
+
+	for (const [field, value, pattern] of checks) {
+		if (!pattern.test(value)) {
+			throw new ValidationError(
+				`Invalid ${field} ${JSON.stringify(value)} in the registry entry for ${extension}`,
+				field,
+				value,
+			);
+		}
 	}
 }
 

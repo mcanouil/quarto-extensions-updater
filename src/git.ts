@@ -1,12 +1,13 @@
 import * as core from "@actions/core";
 import * as fs from "fs";
 import * as path from "path";
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import * as semver from "semver";
 import type { ExtensionUpdate, ApplyUpdatesResult } from "./types.js";
 import { updateManifestSource, readExtensionManifest } from "./extensions.js";
 import { QUARTO_EXTENSIONS_DIR } from "./constants.js";
 import { groupCopies } from "./updates.js";
+import { validateExtensionSource } from "./validation.js";
 
 /**
  * Gets the installed Quarto CLI version
@@ -70,9 +71,9 @@ function getAllFilesInDirectory(dirPath: string): string[] {
 }
 
 /**
- * Extracts a meaningful error message from an execSync failure.
+ * Extracts a meaningful error message from a child process failure.
  * Checks stderr, then stdout, then falls back to the error message.
- * @param error The caught error from execSync
+ * @param error The caught error from the child process
  * @returns A descriptive error string
  */
 function extractExecError(error: unknown): string {
@@ -168,11 +169,13 @@ export function applyUpdates(updates: ExtensionUpdate[]): ApplyUpdatesResult {
 
 	for (const update of orderedUpdates) {
 		try {
+			validateExtensionSource(update.repositoryName, update.latestVersion, update.nameWithOwner);
 			const source = `${update.repositoryName}@${update.latestVersion}`;
 			const quartoAddCwd = deriveQuartoAddCwd(update.manifestPath);
 			core.info(`Running: quarto add ${source} --no-prompt (cwd: ${quartoAddCwd})`);
 
-			const output = execSync(`quarto add ${source} --no-prompt`, {
+			// No shell, so no part of the source can be read as a command
+			const output = execFileSync("quarto", ["add", source, "--no-prompt"], {
 				cwd: quartoAddCwd,
 				stdio: "pipe",
 				encoding: "utf-8",

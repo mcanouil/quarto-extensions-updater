@@ -25,11 +25,16 @@ When the Quarto sub-projects live in sub-directories, list them through [`scan-d
 
 ## Extensions skipped {#extensions-skipped}
 
-An extension can be skipped during an update for two reasons:
+An extension can be skipped during an update for three reasons:
 
 - **The Quarto version requirement is not met.**
   The updated extension declares a `quarto-required` that exceeds the Quarto version installed in the workflow.
   Raise the version in the setup step, or wait for a compatible extension release.
+- **The registry entry is not valid.**
+  The action accepts a repository name in the form `owner/repository`, with an optional subfolder.
+  It accepts a version that contains only letters, digits, and the characters `.`, `+`, `_` and `-`.
+  The warning shows the value that the action refused and the installed extension.
+  Correct the entry in the [registry](registry.qmd).
 - **`quarto add` failed.**
   The Quarto CLI could not install the extension, for example because of a network error or an invalid release.
   The specific error is in the workflow logs.

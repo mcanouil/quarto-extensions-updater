@@ -2,7 +2,7 @@ import { jest } from "@jest/globals";
 import type { ExtensionUpdate } from "../src/types.js";
 import { createMockFs, createMockActionsCore } from "./__test-utils__/mockFactories.js";
 
-jest.unstable_mockModule("child_process", () => ({ execSync: jest.fn() }));
+jest.unstable_mockModule("child_process", () => ({ execSync: jest.fn(), execFileSync: jest.fn() }));
 jest.unstable_mockModule("fs", createMockFs);
 jest.unstable_mockModule("path", () => ({
 	join: jest.fn(),
@@ -19,7 +19,7 @@ jest.unstable_mockModule("../src/extensions.js", () => ({
 	updateManifestSource: jest.fn(),
 }));
 
-const { execSync } = await import("child_process");
+const { execSync, execFileSync } = await import("child_process");
 const fs = await import("fs");
 const path = await import("path");
 const core = await import("@actions/core");
@@ -35,6 +35,7 @@ const {
 } = await import("../src/git.js");
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
+const mockExecFileSync = execFileSync as jest.MockedFunction<typeof execFileSync>;
 const mockUpdateManifestSource = updateManifestSource as jest.MockedFunction<typeof updateManifestSource>;
 const mockReadExtensionManifest = readExtensionManifest as jest.MockedFunction<typeof readExtensionManifest>;
 const mockPath = jest.mocked(path);
@@ -50,6 +51,7 @@ interface DirEntry {
 describe("git.ts", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockExecFileSync.mockReset();
 		mockPath.join.mockImplementation((...args: string[]) => args.join("/"));
 		mockPath.dirname.mockImplementation((p: string) => p.split("/").slice(0, -1).join("/"));
 		mockReadExtensionManifest.mockReturnValue(null);
@@ -118,11 +120,15 @@ describe("git.ts", () => {
 
 			const result = applyUpdates([update]);
 
-			expect(mockExecSync).toHaveBeenCalledWith("quarto add test-owner/test-test-ext@1.1.0 --no-prompt", {
-				cwd: process.cwd(),
-				stdio: "pipe",
-				encoding: "utf-8",
-			});
+			expect(mockExecFileSync).toHaveBeenCalledWith(
+				"quarto",
+				["add", "test-owner/test-test-ext@1.1.0", "--no-prompt"],
+				{
+					cwd: process.cwd(),
+					stdio: "pipe",
+					encoding: "utf-8",
+				},
+			);
 			expect(mockUpdateManifestSource).toHaveBeenCalledWith(
 				"/path/to/test-ext/_extension.yml",
 				"test-owner/test-test-ext@1.1.0",
@@ -137,17 +143,14 @@ describe("git.ts", () => {
 
 			const result = applyUpdates(updates);
 
-			expect(mockExecSync).toHaveBeenCalledTimes(3); // version check + 2 updates
+			expect(mockExecFileSync).toHaveBeenCalledTimes(2);
 			expect(mockUpdateManifestSource).toHaveBeenCalledTimes(2);
 			expect(result.modifiedFiles.length).toBeGreaterThan(0);
 			expect(result.skippedUpdates).toEqual([]);
 		});
 
 		it("should skip extension when quarto add fails instead of throwing", () => {
-			mockExecSync.mockImplementation((cmd) => {
-				if (cmd === "quarto --version") {
-					return "1.4.0\n" as unknown as Buffer;
-				}
+			mockExecFileSync.mockImplementation(() => {
 				throw new Error("Failed to add extension");
 			});
 
@@ -163,10 +166,7 @@ describe("git.ts", () => {
 		});
 
 		it("should use stderr from quarto add failure for a more informative reason", () => {
-			mockExecSync.mockImplementation((cmd) => {
-				if (cmd === "quarto --version") {
-					return "1.4.0\n" as unknown as Buffer;
-				}
+			mockExecFileSync.mockImplementation(() => {
 				const error = new Error("Command failed: quarto add test-owner/test-test-ext@1.1.0 --no-prompt");
 				(error as Error & { stderr: string }).stderr =
 					"ERROR: Extension requires Quarto version >=99.0.0 (you have 1.4.0)\n";
@@ -184,10 +184,7 @@ describe("git.ts", () => {
 		});
 
 		it("should fall back to stdout when stderr is empty", () => {
-			mockExecSync.mockImplementation((cmd) => {
-				if (cmd === "quarto --version") {
-					return "1.4.0\n" as unknown as Buffer;
-				}
+			mockExecFileSync.mockImplementation(() => {
 				const error = new Error("Command failed: quarto add test-owner/test-test-ext@1.1.0 --no-prompt");
 				(error as Error & { stderr: string; stdout: string }).stderr = "";
 				(error as Error & { stderr: string; stdout: string }).stdout =
@@ -235,10 +232,7 @@ describe("git.ts", () => {
 
 		it("should continue processing when one extension fails", () => {
 			let callCount = 0;
-			mockExecSync.mockImplementation((cmd) => {
-				if (cmd === "quarto --version") {
-					return "1.4.0\n" as unknown as Buffer;
-				}
+			mockExecFileSync.mockImplementation(() => {
 				callCount++;
 				if (callCount === 1) {
 					throw new Error("Failed to add extension");
@@ -283,8 +277,8 @@ describe("git.ts", () => {
 				manifestPath: "/path/to/atelier/_extensions/test-owner/gitlink/_extension.yml",
 			};
 			let embeddedReinstalled = false;
-			mockExecSync.mockImplementation((command: string) => {
-				if (command.includes("gitlink@")) {
+			mockExecFileSync.mockImplementation((_file, args) => {
+				if (args?.[1].startsWith("test-owner/test-gitlink@")) {
 					embeddedReinstalled = true;
 				}
 				return "1.4.0\n" as unknown as Buffer;
@@ -320,13 +314,8 @@ describe("git.ts", () => {
 
 			applyUpdates([embedded, parent]);
 
-			const addCommands = mockExecSync.mock.calls
-				.map(([command]) => command)
-				.filter((command) => command.startsWith("quarto add"));
-			expect(addCommands).toEqual([
-				"quarto add test-owner/test-atelier@1.1.0 --no-prompt",
-				"quarto add test-owner/test-gitlink@1.1.0 --no-prompt",
-			]);
+			const addedSources = mockExecFileSync.mock.calls.map(([, args]) => args?.[1]);
+			expect(addedSources).toEqual(["test-owner/test-atelier@1.1.0", "test-owner/test-gitlink@1.1.0"]);
 		});
 
 		it("should return empty modified files for non-existent directory", () => {
@@ -360,11 +349,27 @@ describe("git.ts", () => {
 
 			applyUpdates([update]);
 
-			expect(mockExecSync).toHaveBeenCalledWith("quarto add mcanouil/quarto-iconify@1.1.0 --no-prompt", {
+			expect(mockExecFileSync).toHaveBeenCalledWith("quarto", ["add", "mcanouil/quarto-iconify@1.1.0", "--no-prompt"], {
 				cwd: "/workspace",
 				stdio: "pipe",
 				encoding: "utf-8",
 			});
+		});
+
+		it("should skip an entry with a refused name and go on with the next one", () => {
+			const refused = { ...createUpdate("bad"), repositoryName: "test-owner/repo;name" };
+
+			const result = applyUpdates([refused, createUpdate("good")]);
+
+			expect(mockExecFileSync.mock.calls.map(([, args]) => args?.[1])).toEqual(["test-owner/test-good@1.1.0"]);
+			expect(result.skippedUpdates).toEqual([
+				{
+					update: refused,
+					reason:
+						'Failed to update: Invalid repository name "test-owner/repo;name" in the registry entry for test-owner/bad',
+				},
+			]);
+			expect(mockUpdateManifestSource).toHaveBeenCalledTimes(1);
 		});
 	});
 
